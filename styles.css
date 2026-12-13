@@ -163,6 +163,30 @@ body {
   padding: 18px;
 }
 
+/* Scrollable Report Box (~5 items visible before scroll) */
+.scroll-list-box {
+  max-height: 420px;
+  overflow-y: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-main);
+  padding-right: 4px;
+}
+
+.scroll-list-box::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.scroll-list-box::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 6px;
+}
+
+.scroll-list-box::-webkit-scrollbar-track {
+  background: var(--bg-subtle);
+}
+
 /* Employee Info Grid */
 .emp-grid {
   display: grid;
@@ -387,6 +411,9 @@ table.data-table {
 }
 
 table.data-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   background: var(--bg-subtle);
   color: var(--text-secondary);
   font-weight: 700;
@@ -429,17 +456,18 @@ table.data-table tr:hover td {
 .mobile-cards {
   display: none;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+  padding: 10px;
 }
 
 .report-card {
   border: 1px solid var(--border-color);
   border-radius: 8px;
-  padding: 12px;
+  padding: 11px;
   background: var(--bg-main);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
 
 .report-card-top {
@@ -457,11 +485,11 @@ table.data-table tr:hover td {
 }
 
 .report-card-body {
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--text-primary);
   white-space: pre-wrap;
   background: var(--bg-subtle);
-  padding: 9px 10px;
+  padding: 8px 10px;
   border-radius: 6px;
 }
 
@@ -475,7 +503,7 @@ table.data-table tr:hover td {
   justify-content: space-between;
   align-items: center;
   border-top: 1px solid var(--border-color);
-  padding-top: 8px;
+  padding-top: 7px;
   margin-top: 2px;
 }
 
@@ -568,6 +596,9 @@ table.data-table tr:hover td {
   }
   .mobile-cards {
     display: flex;
+  }
+  .scroll-list-box {
+    max-height: 440px;
   }
   .app-header {
     padding: 10px 14px;
