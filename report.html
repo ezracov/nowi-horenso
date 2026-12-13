@@ -35,7 +35,7 @@
 
   <!-- Konten Utama -->
   <main id="mainContent" class="container" style="display: none;">
-    
+
     <!-- BAGIAN 1: EMPLOYEE MASTER -->
     <section class="section-card">
       <div class="section-header">
@@ -50,46 +50,9 @@
     <section class="section-card">
       <div class="section-header">
         <div class="section-title"><span class="section-dot"></span> 2. Laporan Harian Saya (Input & Edit)</div>
+        <button type="button" class="btn btn-primary" onclick="openCreateModal()">+ Buat Laporan Harian</button>
       </div>
       <div class="section-body">
-        <!-- Form Input Baru -->
-        <form id="newReportForm" style="margin-bottom: 22px; padding-bottom: 18px; border-bottom: 1px solid var(--border-color);">
-          <div class="form-grid">
-            <div class="form-group">
-              <label for="inputBagian">Bagian / Proses *</label>
-              <input type="text" id="inputBagian" required placeholder="Contoh: Coating / QC / Accounting">
-            </div>
-            <div class="form-group">
-              <label for="inputKategori">Kategori HORENSO *</label>
-              <select id="inputKategori" required>
-                <option value="houkoku">houkoku (報告 - Laporan)</option>
-                <option value="renraku">renraku (連絡 - Informasi)</option>
-                <option value="soudan">soudan (相談 - Konsultasi)</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="inputStatus">Status Laporan *</label>
-              <select id="inputStatus" required>
-                <option value="進行中 Proses">進行中 Proses</option>
-                <option value="完了 Selesai">完了 Selesai</option>
-                <option value="要対応 Perlu aksi">要対応 Perlu aksi</option>
-                <option value="問題あり Ada masalah">問題あり Ada masalah</option>
-              </select>
-            </div>
-            <div class="form-group full-width">
-              <label for="inputIsi">Isi Laporan *</label>
-              <textarea id="inputIsi" required placeholder="Tuliskan detail pekerjaan, informasi, atau kendala yang perlu dikonsultasikan..."></textarea>
-            </div>
-            <div class="form-group full-width">
-              <label for="inputCatatan">Catatan Tambahan (Opsional)</label>
-              <input type="text" id="inputCatatan" placeholder="Keterangan tambahan jika ada">
-            </div>
-          </div>
-          <div style="margin-top: 14px; display: flex; justify-content: flex-end;">
-            <button type="submit" class="btn btn-primary" id="btnSubmitReport">+ Simpan Laporan Harian</button>
-          </div>
-        </form>
-
         <!-- Filter Laporan Diri Sendiri -->
         <div class="filter-bar">
           <div class="form-group">
@@ -209,6 +172,53 @@
     </section>
 
   </main>
+
+  <!-- MODAL INPUT LAPORAN BARU -->
+  <div class="modal-backdrop" id="createModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <strong style="font-size: 15px;">Buat Laporan Harian Baru</strong>
+        <button type="button" class="btn btn-secondary" style="padding: 4px 10px; min-height: auto;" onclick="closeCreateModal()">✕</button>
+      </div>
+      <form id="newReportForm">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="inputBagian">Bagian / Proses *</label>
+            <input type="text" id="inputBagian" required placeholder="Contoh: Coating / QC / Accounting">
+          </div>
+          <div class="form-group">
+            <label for="inputKategori">Kategori HORENSO *</label>
+            <select id="inputKategori" required>
+              <option value="houkoku">houkoku (報告 - Laporan)</option>
+              <option value="renraku">renraku (連絡 - Informasi)</option>
+              <option value="soudan">soudan (相談 - Konsultasi)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="inputStatus">Status Laporan *</label>
+            <select id="inputStatus" required>
+              <option value="進行中 Proses">進行中 Proses</option>
+              <option value="完了 Selesai">完了 Selesai</option>
+              <option value="要対応 Perlu aksi">要対応 Perlu aksi</option>
+              <option value="問題あり Ada masalah">問題あり Ada masalah</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="inputIsi">Isi Laporan *</label>
+            <textarea id="inputIsi" required placeholder="Tuliskan detail pekerjaan, informasi, atau kendala yang perlu dikonsultasikan..."></textarea>
+          </div>
+          <div class="form-group">
+            <label for="inputCatatan">Catatan Tambahan (Opsional)</label>
+            <input type="text" id="inputCatatan" placeholder="Keterangan tambahan jika ada">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeCreateModal()">Batal</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmitReport">+ Simpan Laporan</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <!-- MODAL EDIT LAPORAN -->
   <div class="modal-backdrop" id="editModal">

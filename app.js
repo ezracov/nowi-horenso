@@ -75,16 +75,35 @@ function renderTimeCell(row) {
   return `
     <div class="time-cell">
       <div>${created}</div>
-      ${isEdited ? `<span class="time-updated">Edit: ${updated}</span>` : ''}
+      ${isEdited ? `<span class="time-updated">Update: ${updated}</span>` : ''}
     </div>
   `;
+}
+
+// ==========================================
+// SORTING: BELUM SELESAI DI ATAS, SELESAI DI BAWAH
+// KEDUANYA DIURUTKAN BERDASARKAN WAKTU UPDATE TERBARU
+// ==========================================
+function sortHorensoReports(list) {
+  return [...list].sort((a, b) => {
+    const aDone = a.status_laporan === '完了 Selesai' ? 1 : 0;
+    const bDone = b.status_laporan === '完了 Selesai' ? 1 : 0;
+
+    if (aDone !== bDone) {
+      return aDone - bDone;
+    }
+
+    const timeA = new Date(a.timestamp_lastupdate || a.timestamp_create || 0).getTime();
+    const timeB = new Date(b.timestamp_lastupdate || b.timestamp_create || 0).getTime();
+    return timeB - timeA;
+  });
 }
 
 // ==========================================
 // 2. STATE GLOBAL
 // ==========================================
 let currentUser = null;
-let allEmployeesMap = {}; // key: emp_token -> employee object
+let allEmployeesMap = {};
 let ownReportsData = [];
 let subordinateReportsData = [];
 let allSuperReportsData = [];
@@ -92,7 +111,21 @@ let allEmployeesList = [];
 let allHierarchyList = [];
 
 // ==========================================
-// 3. HALAMAN KARYAWAN (/report?token=...)
+// 3. MODAL INPUT LAPORAN BARU
+// ==========================================
+function openCreateModal() {
+  if (currentUser && !document.getElementById('inputBagian').value) {
+    document.getElementById('inputBagian').value = currentUser.emp_section || '';
+  }
+  document.getElementById('createModal').classList.add('active');
+}
+
+function closeCreateModal() {
+  document.getElementById('createModal').classList.remove('active');
+}
+
+// ==========================================
+// 4. HALAMAN KARYAWAN (/report?token=...)
 // ==========================================
 async function initReportPage() {
   startWibClock();
@@ -105,7 +138,6 @@ async function initReportPage() {
     return;
   }
 
-  // Ambil master karyawan untuk mapping nama bawahan & validasi user
   const { data: employees, error: empErr } = await db
     .from('employee_master')
     .select('*');
@@ -128,17 +160,11 @@ async function initReportPage() {
   currentUser = user;
   document.getElementById('headerUserBadge').textContent = `${user.emp_name} (${user.emp_section})`;
   document.getElementById('mainContent').style.display = 'flex';
-
-  // Default bagian_proses sesuai section user
   document.getElementById('inputBagian').value = user.emp_section || '';
 
-  // Render Bagian 1: Profil Karyawan
   renderEmployeeProfile(user);
-
-  // Pasang event listener submit laporan baru
   document.getElementById('newReportForm').addEventListener('submit', handleCreateReport);
 
-  // Muat Laporan Diri Sendiri & Bawahan
   await Promise.all([
     loadOwnReports(),
     loadSubordinateReports()
@@ -167,8 +193,7 @@ async function loadOwnReports() {
   const { data, error } = await db
     .from('horenso_transaction')
     .select('*')
-    .eq('emp_token', currentUser.emp_token)
-    .order('timestamp_create', { ascending: false });
+    .eq('emp_token', currentUser.emp_token);
 
   if (error) {
     console.error(error);
@@ -196,7 +221,7 @@ async function handleCreateReport(e) {
   const { error } = await db.from('horenso_transaction').insert([payload]);
 
   btn.disabled = false;
-  btn.textContent = '+ Simpan Laporan Harian';
+  btn.textContent = '+ Simpan Laporan';
 
   if (error) {
     alert('Gagal menyimpan laporan: ' + error.message);
@@ -205,6 +230,7 @@ async function handleCreateReport(e) {
 
   document.getElementById('inputIsi').value = '';
   document.getElementById('inputCatatan').value = '';
+  closeCreateModal();
   await loadOwnReports();
 }
 
@@ -212,11 +238,13 @@ function renderOwnReports() {
   const katFilter = document.getElementById('ownFilterKategori').value;
   const statFilter = document.getElementById('ownFilterStatus').value;
 
-  const filtered = ownReportsData.filter(row => {
-    const matchKat = katFilter === 'ALL' || row.kategori === katFilter;
-    const matchStat = statFilter === 'ALL' || row.status_laporan === statFilter;
-    return matchKat && matchStat;
-  });
+  const filtered = sortHorensoReports(
+    ownReportsData.filter(row => {
+      const matchKat = katFilter === 'ALL' || row.kategori === katFilter;
+      const matchStat = statFilter === 'ALL' || row.status_laporan === statFilter;
+      return matchKat && matchStat;
+    })
+  );
 
   document.getElementById('ownCountInfo').textContent =
     `Menampilkan ${filtered.length} dari ${ownReportsData.length} laporan Anda`;
@@ -274,7 +302,6 @@ function resetOwnFilters() {
 
 // --- Laporan Bawahan (Read Only + 3 Filter Bersamaan) ---
 async function loadSubordinateReports() {
-  // 1. Cari daftar emp_tokeninferior dari hierarchy_horenso
   const { data: hierData, error: hierErr } = await db
     .from('hierarchy_horenso')
     .select('emp_tokeninferior')
@@ -290,12 +317,10 @@ async function loadSubordinateReports() {
   const inferiorTokens = [...new Set(hierData.map(h => h.emp_tokeninferior))];
   populateSubordinateDropdown(inferiorTokens);
 
-  // 2. Tarik transaksi milik seluruh bawahan tersebut
   const { data: txData, error: txErr } = await db
     .from('horenso_transaction')
     .select('*')
-    .in('emp_token', inferiorTokens)
-    .order('timestamp_create', { ascending: false });
+    .in('emp_token', inferiorTokens);
 
   if (txErr) {
     console.error(txErr);
@@ -323,17 +348,18 @@ function populateSubordinateDropdown(inferiorTokens) {
 }
 
 function renderSubordinateReports() {
-  // 3 Filter Bersamaan (AND Logic): Nama Bawahan + Kategori + Status Laporan
   const nameFilter = document.getElementById('subFilterName').value;
   const katFilter = document.getElementById('subFilterKategori').value;
   const statFilter = document.getElementById('subFilterStatus').value;
 
-  const filtered = subordinateReportsData.filter(row => {
-    const matchName = nameFilter === 'ALL' || row.emp_token === nameFilter;
-    const matchKat = katFilter === 'ALL' || row.kategori === katFilter;
-    const matchStat = statFilter === 'ALL' || row.status_laporan === statFilter;
-    return matchName && matchKat && matchStat;
-  });
+  const filtered = sortHorensoReports(
+    subordinateReportsData.filter(row => {
+      const matchName = nameFilter === 'ALL' || row.emp_token === nameFilter;
+      const matchKat = katFilter === 'ALL' || row.kategori === katFilter;
+      const matchStat = statFilter === 'ALL' || row.status_laporan === statFilter;
+      return matchName && matchKat && matchStat;
+    })
+  );
 
   document.getElementById('subCountInfo').textContent =
     `Menampilkan ${filtered.length} dari ${subordinateReportsData.length} laporan bawahan`;
@@ -396,7 +422,7 @@ function resetSubFilters() {
 }
 
 // ==========================================
-// 4. MODAL EDIT TRANSAKSI (KARYAWAN & SUPERUSER)
+// 5. MODAL EDIT TRANSAKSI (KARYAWAN & SUPERUSER)
 // ==========================================
 function openEditModal(idTransaksi, isSuperuser) {
   const sourceList = isSuperuser ? allSuperReportsData : ownReportsData;
@@ -453,7 +479,7 @@ async function saveReportEdit(isSuperuser = false) {
 }
 
 // ==========================================
-// 5. HALAMAN SUPERUSER (/superuser)
+// 6. HALAMAN SUPERUSER (/superuser)
 // ==========================================
 async function initSuperuserPage() {
   startWibClock();
@@ -470,7 +496,6 @@ async function initSuperuserPage() {
     btn.disabled = true;
     btn.textContent = 'Memverifikasi...';
 
-    // Verifikasi ke tabel app_config key = 'horenso_superadmin'
     const { data, error } = await db
       .from('app_config')
       .select('value')
@@ -660,8 +685,7 @@ function populateSuperFilterName() {
 async function loadAllSuperReports() {
   const { data, error } = await db
     .from('horenso_transaction')
-    .select('*')
-    .order('timestamp_create', { ascending: false });
+    .select('*');
 
   if (error) {
     console.error(error);
@@ -677,12 +701,14 @@ function renderSuperReports() {
   const katFilter = document.getElementById('superFilterKategori').value;
   const statFilter = document.getElementById('superFilterStatus').value;
 
-  const filtered = allSuperReportsData.filter(row => {
-    const matchName = nameFilter === 'ALL' || row.emp_token === nameFilter;
-    const matchKat = katFilter === 'ALL' || row.kategori === katFilter;
-    const matchStat = statFilter === 'ALL' || row.status_laporan === statFilter;
-    return matchName && matchKat && matchStat;
-  });
+  const filtered = sortHorensoReports(
+    allSuperReportsData.filter(row => {
+      const matchName = nameFilter === 'ALL' || row.emp_token === nameFilter;
+      const matchKat = katFilter === 'ALL' || row.kategori === katFilter;
+      const matchStat = statFilter === 'ALL' || row.status_laporan === statFilter;
+      return matchName && matchKat && matchStat;
+    })
+  );
 
   document.getElementById('superCountInfo').textContent =
     `Menampilkan ${filtered.length} dari ${allSuperReportsData.length} total laporan`;
