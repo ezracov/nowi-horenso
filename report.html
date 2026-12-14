@@ -46,14 +46,13 @@
       </div>
     </section>
 
-    <!-- BAGIAN 2: REPORT DIRI SENDIRI (EDITABLE) -->
+    <!-- BAGIAN 2: REPORT DIRI SENDIRI (EDITABLE, TANGGAPAN ATASAN READ-ONLY) -->
     <section class="section-card">
       <div class="section-header">
         <div class="section-title"><span class="section-dot"></span> 2. Laporan Harian Saya (Input & Edit)</div>
         <button type="button" class="btn btn-primary" onclick="openCreateModal()">+ Buat Laporan Harian</button>
       </div>
       <div class="section-body">
-        <!-- Filter Laporan Diri Sendiri -->
         <div class="filter-bar">
           <div class="form-group">
             <label for="ownFilterKategori">Filter Kategori</label>
@@ -83,7 +82,6 @@
           <span id="ownCountInfo">Memuat data...</span>
         </div>
 
-        <!-- Area Scroll Laporan Diri Sendiri (~5 laporan terlihat) -->
         <div class="scroll-list-box">
           <div class="table-wrapper desktop-table-container">
             <table class="data-table">
@@ -92,7 +90,7 @@
                   <th>Waktu (WIB)</th>
                   <th>Bagian / Proses</th>
                   <th>Kategori</th>
-                  <th>Isi Laporan</th>
+                  <th>Isi Laporan & Tanggapan Atasan</th>
                   <th>Status</th>
                   <th>Catatan</th>
                   <th>Aksi</th>
@@ -107,13 +105,12 @@
       </div>
     </section>
 
-    <!-- BAGIAN 3: REPORT BAWAHAN (READ ONLY) -->
+    <!-- BAGIAN 3: REPORT BAWAHAN (READ-ONLY LAPORAN + TANGGAPAN ATASAN) -->
     <section class="section-card">
       <div class="section-header">
-        <div class="section-title"><span class="section-dot orange"></span> 3. Laporan Bawahan (Read-Only)</div>
+        <div class="section-title"><span class="section-dot orange"></span> 3. Laporan Bawahan (Read-Only & Tanggapan Atasan)</div>
       </div>
       <div class="section-body">
-        <!-- 3 Filter Bersamaan: Kategori, Status, Nama Bawahan -->
         <div class="filter-bar">
           <div class="form-group">
             <label for="subFilterName">Filter Nama Bawahan</label>
@@ -149,7 +146,6 @@
           <span id="subCountInfo">Memuat data...</span>
         </div>
 
-        <!-- Area Scroll Laporan Bawahan (~5 laporan terlihat) -->
         <div class="scroll-list-box">
           <div class="table-wrapper desktop-table-container">
             <table class="data-table">
@@ -159,9 +155,10 @@
                   <th>Nama Karyawan</th>
                   <th>Bagian / Proses</th>
                   <th>Kategori</th>
-                  <th>Isi Laporan</th>
+                  <th>Isi Laporan & Tanggapan Atasan</th>
                   <th>Status</th>
                   <th>Catatan</th>
+                  <th>Tanggapan</th>
                 </tr>
               </thead>
               <tbody id="subTableBody"></tbody>
@@ -222,7 +219,7 @@
     </div>
   </div>
 
-  <!-- MODAL EDIT LAPORAN -->
+  <!-- MODAL EDIT LAPORAN SENDIRI -->
   <div class="modal-backdrop" id="editModal">
     <div class="modal-box">
       <div class="modal-header">
@@ -264,6 +261,40 @@
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" onclick="closeEditModal()">Batal</button>
         <button type="button" class="btn btn-primary" id="btnSaveEdit" onclick="saveReportEdit()">Simpan Perubahan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL TANGGAPAN ATASAN -->
+  <div class="modal-backdrop" id="responseModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <strong style="font-size: 15px;">Tanggapan Atasan</strong>
+        <button type="button" class="btn btn-secondary" style="padding: 4px 10px; min-height: auto;" onclick="closeResponseModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="respIdTransaksi">
+        <div style="background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 6px; padding: 10px 12px; font-size: 12.5px;">
+          <div style="font-weight: 700; margin-bottom: 4px;" id="respReportMeta">-</div>
+          <div style="white-space: pre-wrap; color: var(--text-secondary);" id="respReportContent">-</div>
+        </div>
+        <div class="form-group">
+          <label for="respStatusSelect">Update Status Laporan (Opsional)</label>
+          <select id="respStatusSelect">
+            <option value="完了 Selesai">完了 Selesai</option>
+            <option value="進行中 Proses">進行中 Proses</option>
+            <option value="要対応 Perlu aksi">要対応 Perlu aksi</option>
+            <option value="問題あり Ada masalah">問題あり Ada masalah</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="respTextInput">Isi Tanggapan Atasan *</label>
+          <textarea id="respTextInput" required placeholder="Tuliskan arahan, jawaban konsultasi, atau tindak lanjut..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeResponseModal()">Batal</button>
+        <button type="button" class="btn btn-primary" id="btnSaveResponse" onclick="saveSuperiorResponse(false)">Simpan Tanggapan</button>
       </div>
     </div>
   </div>

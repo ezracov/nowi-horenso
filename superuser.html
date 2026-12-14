@@ -49,7 +49,6 @@
         <div class="section-title"><span class="section-dot"></span> 1. Manajemen Employee Master & Hierarki</div>
       </div>
       <div class="section-body">
-        <!-- Form Tambah Karyawan -->
         <form id="addEmployeeForm" style="margin-bottom: 20px; padding-bottom: 18px; border-bottom: 1px solid var(--border-color);">
           <strong style="display: block; margin-bottom: 10px; font-size: 13.5px;">Tambah Karyawan Baru</strong>
           <div class="form-grid">
@@ -89,7 +88,6 @@
           </div>
         </form>
 
-        <!-- Pengaturan Hierarki Atasan -> Bawahan -->
         <form id="addHierarchyForm" style="margin-bottom: 20px; padding-bottom: 18px; border-bottom: 1px solid var(--border-color);">
           <strong style="display: block; margin-bottom: 10px; font-size: 13.5px;">Atur Relasi Hierarki (Atasan → Bawahan)</strong>
           <div class="form-grid">
@@ -108,7 +106,6 @@
           <div id="hierarchyListChips" style="margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px;"></div>
         </form>
 
-        <!-- Daftar Employee Master -->
         <strong style="display: block; margin-bottom: 10px; font-size: 13.5px;">Daftar Karyawan Terdaftar</strong>
         <div class="table-wrapper">
           <table class="data-table">
@@ -128,13 +125,12 @@
       </div>
     </section>
 
-    <!-- BAGIAN 2: SELURUH LAPORAN HORENSO (FULL EDIT) -->
+    <!-- BAGIAN 2: SELURUH LAPORAN HORENSO (FULL EDIT & TANGGAPAN) -->
     <section class="section-card">
       <div class="section-header">
         <div class="section-title"><span class="section-dot orange"></span> 2. Seluruh Laporan Karyawan (Full Control)</div>
       </div>
       <div class="section-body">
-        <!-- 3 Filter Bersamaan: Nama Karyawan, Kategori, Status -->
         <div class="filter-bar">
           <div class="form-group">
             <label for="superFilterName">Filter Nama Karyawan</label>
@@ -170,27 +166,27 @@
           <span id="superCountInfo">Memuat seluruh laporan...</span>
         </div>
 
-        <!-- Tabel Desktop -->
-        <div class="table-wrapper desktop-table-container">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Waktu (WIB)</th>
-                <th>Karyawan</th>
-                <th>Bagian / Proses</th>
-                <th>Kategori</th>
-                <th>Isi Laporan</th>
-                <th>Status</th>
-                <th>Catatan</th>
-                <th>Aksi</th>
-              </tr>
-            </thead>
-            <tbody id="superReportTableBody"></tbody>
-          </table>
-        </div>
+        <div class="scroll-list-box">
+          <div class="table-wrapper desktop-table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Waktu (WIB)</th>
+                  <th>Karyawan</th>
+                  <th>Bagian / Proses</th>
+                  <th>Kategori</th>
+                  <th>Isi Laporan & Tanggapan Atasan</th>
+                  <th>Status</th>
+                  <th>Catatan</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="superReportTableBody"></tbody>
+            </table>
+          </div>
 
-        <!-- Kartu Mobile -->
-        <div class="mobile-cards" id="superReportMobileCards"></div>
+          <div class="mobile-cards" id="superReportMobileCards"></div>
+        </div>
       </div>
     </section>
 
@@ -238,6 +234,40 @@
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" onclick="closeEditModal()">Batal</button>
         <button type="button" class="btn btn-primary" id="btnSaveEdit" onclick="saveReportEdit(true)">Simpan Perubahan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL TANGGAPAN ATASAN (SUPERUSER) -->
+  <div class="modal-backdrop" id="responseModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <strong style="font-size: 15px;">Tanggapan Atasan (Superuser)</strong>
+        <button type="button" class="btn btn-secondary" style="padding: 4px 10px; min-height: auto;" onclick="closeResponseModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="respIdTransaksi">
+        <div style="background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 6px; padding: 10px 12px; font-size: 12.5px;">
+          <div style="font-weight: 700; margin-bottom: 4px;" id="respReportMeta">-</div>
+          <div style="white-space: pre-wrap; color: var(--text-secondary);" id="respReportContent">-</div>
+        </div>
+        <div class="form-group">
+          <label for="respStatusSelect">Update Status Laporan</label>
+          <select id="respStatusSelect">
+            <option value="完了 Selesai">完了 Selesai</option>
+            <option value="進行中 Proses">進行中 Proses</option>
+            <option value="要対応 Perlu aksi">要対応 Perlu aksi</option>
+            <option value="問題あり Ada masalah">問題あり Ada masalah</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="respTextInput">Isi Tanggapan Atasan *</label>
+          <textarea id="respTextInput" required placeholder="Tuliskan arahan atau tanggapan..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeResponseModal()">Batal</button>
+        <button type="button" class="btn btn-primary" id="btnSaveResponse" onclick="saveSuperiorResponse(true)">Simpan Tanggapan</button>
       </div>
     </div>
   </div>

@@ -80,6 +80,20 @@ function renderTimeCell(row) {
   `;
 }
 
+function renderContentWithResponse(row) {
+  let html = `<div class="isi-cell">${escapeHtml(row.isi_laporan)}</div>`;
+  if (row.tanggapan_atasan) {
+    const authorLabel = row.tanggapan_oleh ? `Tanggapan (${escapeHtml(row.tanggapan_oleh)})` : 'Tanggapan Atasan';
+    html += `
+      <div class="response-box">
+        <span class="response-author">${authorLabel}</span>
+        ${escapeHtml(row.tanggapan_atasan)}
+      </div>
+    `;
+  }
+  return html;
+}
+
 // ==========================================
 // SORTING: BELUM SELESAI DI ATAS, SELESAI DI BAWAH
 // KEDUANYA DIURUTKAN BERDASARKAN WAKTU UPDATE TERBARU
@@ -263,7 +277,7 @@ function renderOwnReports() {
       <td>${renderTimeCell(row)}</td>
       <td><strong>${escapeHtml(row.bagian_proses)}</strong></td>
       <td>${getKategoriBadge(row.kategori)}</td>
-      <td class="isi-cell">${escapeHtml(row.isi_laporan)}</td>
+      <td>${renderContentWithResponse(row)}</td>
       <td>${getStatusBadge(row.status_laporan)}</td>
       <td>${escapeHtml(row.catatan || '-')}</td>
       <td>
@@ -285,6 +299,12 @@ function renderOwnReports() {
         </div>
       </div>
       <div class="report-card-body">${escapeHtml(row.isi_laporan)}</div>
+      ${row.tanggapan_atasan ? `
+        <div class="response-box">
+          <span class="response-author">Tanggapan (${escapeHtml(row.tanggapan_oleh || 'Atasan')})</span>
+          ${escapeHtml(row.tanggapan_atasan)}
+        </div>
+      ` : ''}
       ${row.catatan ? `<div class="report-card-note"><strong>Catatan:</strong> ${escapeHtml(row.catatan)}</div>` : ''}
       <div class="report-card-footer">
         <span style="font-size:11px; color:var(--text-secondary);">Milik Sendiri</span>
@@ -300,7 +320,7 @@ function resetOwnFilters() {
   renderOwnReports();
 }
 
-// --- Laporan Bawahan (Read Only + 3 Filter Bersamaan) ---
+// --- Laporan Bawahan (Read-Only + 3 Filter Bersamaan + Tanggapan Atasan) ---
 async function loadSubordinateReports() {
   const { data: hierData, error: hierErr } = await db
     .from('hierarchy_horenso')
@@ -371,23 +391,30 @@ function renderSubordinateReports() {
     const emptyMsg = subordinateReportsData.length === 0
       ? 'Belum ada data bawahan terdaftar atau bawahan belum membuat laporan.'
       : 'Tidak ada laporan bawahan yang cocok dengan kombinasi 3 filter tersebut.';
-    tbody.innerHTML = `<tr><td colspan="7" class="empty-state">${emptyMsg}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="8" class="empty-state">${emptyMsg}</td></tr>`;
     cards.innerHTML = `<div class="empty-state">${emptyMsg}</div>`;
     return;
   }
 
   tbody.innerHTML = filtered.map(row => {
     const emp = allEmployeesMap[row.emp_token];
-    const empDisplay = emp ? `<strong>${escapeHtml(emp.emp_name)}</strong><br><span style="font-size:11px;color:var(--text-secondary);">${escapeHtml(emp.emp_position || '')}</span>` : escapeHtml(row.emp_token);
+    const empDisplay = emp
+      ? `<strong>${escapeHtml(emp.emp_name)}</strong><br><span style="font-size:11px;color:var(--text-secondary);">${escapeHtml(emp.emp_position || '')}</span>`
+      : escapeHtml(row.emp_token);
+    const btnLabel = row.tanggapan_atasan ? 'Edit Tanggapan' : 'Beri Tanggapan';
+
     return `
       <tr>
         <td>${renderTimeCell(row)}</td>
         <td>${empDisplay}</td>
         <td>${escapeHtml(row.bagian_proses)}</td>
         <td>${getKategoriBadge(row.kategori)}</td>
-        <td class="isi-cell">${escapeHtml(row.isi_laporan)}</td>
+        <td>${renderContentWithResponse(row)}</td>
         <td>${getStatusBadge(row.status_laporan)}</td>
         <td>${escapeHtml(row.catatan || '-')}</td>
+        <td>
+          <button type="button" class="btn btn-respond" onclick="openResponseModal('${row.id_transaksi}', 'subordinate')">${btnLabel}</button>
+        </td>
       </tr>
     `;
   }).join('');
@@ -395,6 +422,8 @@ function renderSubordinateReports() {
   cards.innerHTML = filtered.map(row => {
     const emp = allEmployeesMap[row.emp_token];
     const empName = emp ? emp.emp_name : row.emp_token;
+    const btnLabel = row.tanggapan_atasan ? 'Edit Tanggapan' : 'Beri Tanggapan';
+
     return `
       <div class="report-card">
         <div class="report-card-top">
@@ -408,7 +437,17 @@ function renderSubordinateReports() {
           </div>
         </div>
         <div class="report-card-body">${escapeHtml(row.isi_laporan)}</div>
+        ${row.tanggapan_atasan ? `
+          <div class="response-box">
+            <span class="response-author">Tanggapan (${escapeHtml(row.tanggapan_oleh || 'Atasan')})</span>
+            ${escapeHtml(row.tanggapan_atasan)}
+          </div>
+        ` : ''}
         ${row.catatan ? `<div class="report-card-note"><strong>Catatan:</strong> ${escapeHtml(row.catatan)}</div>` : ''}
+        <div class="report-card-footer">
+          <span style="font-size:11px; color:var(--text-secondary);">Read-Only</span>
+          <button type="button" class="btn btn-respond" onclick="openResponseModal('${row.id_transaksi}', 'subordinate')">${btnLabel}</button>
+        </div>
       </div>
     `;
   }).join('');
@@ -479,7 +518,74 @@ async function saveReportEdit(isSuperuser = false) {
 }
 
 // ==========================================
-// 6. HALAMAN SUPERUSER (/superuser)
+// 6. MODAL TANGGAPAN ATASAN
+// ==========================================
+function openResponseModal(idTransaksi, mode) {
+  const sourceList = mode === 'superuser' ? allSuperReportsData : subordinateReportsData;
+  const item = sourceList.find(r => r.id_transaksi === idTransaksi);
+  if (!item) return;
+
+  const emp = allEmployeesMap[item.emp_token];
+  const empName = emp ? `${emp.emp_name} (${emp.emp_section})` : item.emp_token;
+
+  document.getElementById('respIdTransaksi').value = item.id_transaksi;
+  document.getElementById('respReportMeta').textContent = `${empName} • ${item.bagian_proses} • ${item.kategori}`;
+  document.getElementById('respReportContent').textContent = item.isi_laporan;
+  document.getElementById('respStatusSelect').value = item.status_laporan;
+  document.getElementById('respTextInput').value = item.tanggapan_atasan || '';
+
+  document.getElementById('responseModal').classList.add('active');
+}
+
+function closeResponseModal() {
+  document.getElementById('responseModal').classList.remove('active');
+}
+
+async function saveSuperiorResponse(isSuperuser = false) {
+  const id = document.getElementById('respIdTransaksi').value;
+  const respText = document.getElementById('respTextInput').value.trim();
+  const nextStatus = document.getElementById('respStatusSelect').value;
+
+  if (!respText) {
+    alert('Silakan isi tanggapan terlebih dahulu.');
+    return;
+  }
+
+  const btn = document.getElementById('btnSaveResponse');
+  btn.disabled = true;
+  btn.textContent = 'Menyimpan...';
+
+  const responderName = isSuperuser
+    ? 'Superuser'
+    : (currentUser ? currentUser.emp_name : 'Atasan');
+
+  const { error } = await db
+    .from('horenso_transaction')
+    .update({
+      tanggapan_atasan: respText,
+      tanggapan_oleh: responderName,
+      status_laporan: nextStatus
+    })
+    .eq('id_transaksi', id);
+
+  btn.disabled = false;
+  btn.textContent = 'Simpan Tanggapan';
+
+  if (error) {
+    alert('Gagal menyimpan tanggapan: ' + error.message);
+    return;
+  }
+
+  closeResponseModal();
+  if (isSuperuser) {
+    await loadAllSuperReports();
+  } else {
+    await loadSubordinateReports();
+  }
+}
+
+// ==========================================
+// 7. HALAMAN SUPERUSER (/superuser)
 // ==========================================
 async function initSuperuserPage() {
   startWibClock();
@@ -672,7 +778,6 @@ async function deleteHierarchy(id) {
   await loadSuperMasterData();
 }
 
-// --- Manajemen Seluruh Laporan Superuser ---
 function populateSuperFilterName() {
   const select = document.getElementById('superFilterName');
   const options = allEmployeesList
@@ -724,18 +829,25 @@ function renderSuperReports() {
 
   tbody.innerHTML = filtered.map(row => {
     const emp = allEmployeesMap[row.emp_token];
-    const empName = emp ? `<strong>${escapeHtml(emp.emp_name)}</strong><br><span style="font-size:11px;color:var(--text-secondary);">${escapeHtml(emp.emp_section)}</span>` : escapeHtml(row.emp_token);
+    const empName = emp
+      ? `<strong>${escapeHtml(emp.emp_name)}</strong><br><span style="font-size:11px;color:var(--text-secondary);">${escapeHtml(emp.emp_section)}</span>`
+      : escapeHtml(row.emp_token);
+    const respBtnLabel = row.tanggapan_atasan ? 'Edit Tanggapan' : 'Beri Tanggapan';
+
     return `
       <tr>
         <td>${renderTimeCell(row)}</td>
         <td>${empName}</td>
         <td>${escapeHtml(row.bagian_proses)}</td>
         <td>${getKategoriBadge(row.kategori)}</td>
-        <td class="isi-cell">${escapeHtml(row.isi_laporan)}</td>
+        <td>${renderContentWithResponse(row)}</td>
         <td>${getStatusBadge(row.status_laporan)}</td>
         <td>${escapeHtml(row.catatan || '-')}</td>
         <td>
-          <button type="button" class="btn btn-edit" onclick="openEditModal('${row.id_transaksi}', true)">Edit</button>
+          <div class="action-group">
+            <button type="button" class="btn btn-edit" onclick="openEditModal('${row.id_transaksi}', true)">Edit</button>
+            <button type="button" class="btn btn-respond" onclick="openResponseModal('${row.id_transaksi}', 'superuser')">${respBtnLabel}</button>
+          </div>
         </td>
       </tr>
     `;
@@ -744,6 +856,8 @@ function renderSuperReports() {
   cards.innerHTML = filtered.map(row => {
     const emp = allEmployeesMap[row.emp_token];
     const empName = emp ? emp.emp_name : row.emp_token;
+    const respBtnLabel = row.tanggapan_atasan ? 'Edit Tanggapan' : 'Beri Tanggapan';
+
     return `
       <div class="report-card">
         <div class="report-card-top">
@@ -757,10 +871,19 @@ function renderSuperReports() {
           </div>
         </div>
         <div class="report-card-body">${escapeHtml(row.isi_laporan)}</div>
+        ${row.tanggapan_atasan ? `
+          <div class="response-box">
+            <span class="response-author">Tanggapan (${escapeHtml(row.tanggapan_oleh || 'Atasan')})</span>
+            ${escapeHtml(row.tanggapan_atasan)}
+          </div>
+        ` : ''}
         ${row.catatan ? `<div class="report-card-note"><strong>Catatan:</strong> ${escapeHtml(row.catatan)}</div>` : ''}
         <div class="report-card-footer">
           <span style="font-size:11px; color:var(--text-secondary);">Token: ${escapeHtml(row.emp_token)}</span>
-          <button type="button" class="btn btn-edit" onclick="openEditModal('${row.id_transaksi}', true)">Edit Laporan</button>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn btn-edit" onclick="openEditModal('${row.id_transaksi}', true)">Edit</button>
+            <button type="button" class="btn btn-respond" onclick="openResponseModal('${row.id_transaksi}', 'superuser')">${respBtnLabel}</button>
+          </div>
         </div>
       </div>
     `;
