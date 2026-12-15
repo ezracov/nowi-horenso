@@ -176,12 +176,19 @@ function renderRenrakuTargetCheckboxes() {
     return;
   }
 
-  listEl.innerHTML = activeEmployeesList.map(emp => `
-    <label style="display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; font-weight: 500; cursor: pointer; background: #FFFFFF; border: 1px solid var(--border-color); padding: 5px 8px; border-radius: 5px;">
-      <input type="checkbox" class="renraku-target-cb" value="${escapeHtml(emp.emp_token)}" onchange="syncSelectAllCheckbox()">
-      <span><strong>${escapeHtml(emp.emp_name)}</strong> <span style="color:var(--text-secondary);">(${escapeHtml(emp.emp_section)})</span></span>
-    </label>
-  `).join('');
+  const myToken = currentUser?.emp_token || '';
+
+  listEl.innerHTML = activeEmployeesList.map(emp => {
+    const isSelf = emp.emp_token === myToken;
+    return `
+      <label style="display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; font-weight: 500; cursor: pointer; background: #FFFFFF; border: 1px solid var(--border-color); padding: 5px 8px; border-radius: 5px;">
+        <input type="checkbox" class="renraku-target-cb" value="${escapeHtml(emp.emp_token)}" ${isSelf ? 'checked' : ''} onchange="syncSelectAllCheckbox()">
+        <span><strong>${escapeHtml(emp.emp_name)}</strong> <span style="color:var(--text-secondary);">(${escapeHtml(emp.emp_section)})</span>${isSelf ? ' <em style="color:#0369A1;">(Anda)</em>' : ''}</span>
+      </label>
+    `;
+  }).join('');
+
+  syncSelectAllCheckbox();
 }
 
 function toggleRenrakuTargetBox() {
@@ -191,6 +198,7 @@ function toggleRenrakuTargetBox() {
 
   if (kat === 'renraku') {
     box.style.display = 'flex';
+    renderRenrakuTargetCheckboxes();
   } else {
     box.style.display = 'none';
     const checkAll = document.getElementById('checkAllRenrakuTargets');
@@ -216,6 +224,23 @@ function syncSelectAllCheckbox() {
 
 function getSelectedRenrakuTokens() {
   return [...document.querySelectorAll('.renraku-target-cb:checked')].map(cb => cb.value);
+}
+
+function formatRenrakuTargetsDisplay(tokenTujuan) {
+  const targets = Array.isArray(tokenTujuan) ? tokenTujuan : [];
+  const activeTokens = activeEmployeesList.map(e => e.emp_token).filter(Boolean);
+
+  const isAllEmployee =
+    activeTokens.length > 0 &&
+    activeTokens.every(tok => targets.includes(tok));
+
+  if (isAllEmployee) {
+    return 'All Employee';
+  }
+
+  return targets
+    .map(tok => allEmployeesMap[tok]?.emp_name || tok)
+    .join(', ');
 }
 
 async function loadRenrakuForCurrentUser() {
@@ -258,12 +283,10 @@ function renderRenrakuInbox() {
         ? `${sender.emp_name} (${sender.emp_section})`
         : item.emp_token;
       const isCreator = currentUser && item.emp_token === currentUser.emp_token;
-      const targetNames = (item.token_tujuan || [])
-        .map(tok => allEmployeesMap[tok]?.emp_name || tok)
-        .join(', ');
+      const targetDisplay = formatRenrakuTargetsDisplay(item.token_tujuan);
 
       return `
-        <div style="background: var(--bg-subtle); border: 1px solid var(--border-color); border-left: 3px solid var(--accent-blue); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 5px;">
+        <div class="renraku-item-card">
           <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap;">
             <div>
               <strong style="font-size: 13px;">Dari: ${escapeHtml(senderLabel)}</strong>
@@ -279,7 +302,7 @@ function renderRenrakuInbox() {
             </div>
           </div>
           <div style="font-size: 13px; color: var(--text-primary); white-space: pre-wrap;">${escapeHtml(item.isi_laporan)}</div>
-          <div style="font-size: 11px; color: var(--text-secondary);">Tujuan: ${escapeHtml(targetNames || '-')}</div>
+          <div style="font-size: 11px; color: #854D0E; font-weight: 600;">Tujuan: ${escapeHtml(targetDisplay)}</div>
         </div>
       `;
     }).join('') +
@@ -418,6 +441,10 @@ async function handleCreateReport(e) {
       alert('Pilih minimal satu penerima untuk kategori renraku.');
       return;
     }
+    if (currentUser?.emp_token && !selectedTargets.includes(currentUser.emp_token)) {
+      selectedTargets.push(currentUser.emp_token);
+    }
+    selectedTargets = [...new Set(selectedTargets)];
   }
 
   const btn = document.getElementById('btnSubmitReport');
@@ -751,7 +778,6 @@ async function saveReportEdit(isSuperuser = false) {
     return;
   }
 
-  // Sinkronkan isi_laporan di renraku_transaction jika terkait
   await db
     .from('renraku_transaction')
     .update({ isi_laporan: isiBaru })
