@@ -610,3 +610,20 @@ table.data-table tr:hover td {
     padding: 14px;
   }
 }
+
+/* Highlight Kuning untuk Seksi Renraku di Paling Atas */
+#renrakuSectionCard {
+  border-color: #FCD34D;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.12);
+}
+
+#renrakuSectionCard .section-header {
+  background-color: #FEF3C7;
+  border-bottom-color: #FCD34D;
+}
+
+#renrakuSectionCard .renraku-item-card {
+  background-color: #FFFBEB;
+  border: 1px solid #FDE68A;
+  border-left: 4px solid #F59E0B;
+}
